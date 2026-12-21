@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <title>Сега эмулятор</title>
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: #000;
+            color: #e5e7eb;
+            font-family: Roboto, sans-serif;
+            overflow: hidden;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        #topbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: #18181b;
+            flex: none;
+        }
+        #title {
+            flex: 1;
+            font-size: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        button {
+            background: #2563eb;
+            color: #fff;
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+        button.secondary {
+            background: #3f3f46;
+        }
+        #container {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+        }
+        #game {
+            position: absolute;
+            inset: 0;
+        }
+        #hint {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        #hint h1 {
+            margin: 0 0 12px;
+        }
+        #hint p {
+            margin: 6px 0;
+            max-width: 420px;
+            line-height: 1.4;
+        }
+        .small {
+            color: #9ca3af;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div id="topbar">
+    <div id="title">Сега эмулятор</div>
+    <button id="openBtn" type="button">Открыть игру</button>
+    <button id="closeBtn" type="button" class="secondary" style="display:none">Закрыть игру</button>
+</div>
+<div id="container">
+    <div id="game"></div>
+    <div id="hint">
+        <h1>🕹 Сега эмулятор</h1>
+        <p>Нажмите «Открыть игру» и выберите файл с игрой.</p>
+        <p class="small">Master System · Game Gear · Mega Drive/Genesis · Sega CD · 32X<br/>
+            Форматы: .sms .gg .md .gen .bin .32x .cue .iso .zip .7z .rar</p>
+        <p class="small">После выбора игра запустится автоматически,<br/>на экране появятся джойстик и кнопки.</p>
+    </div>
+</div>
+<input id="fallbackFile" type="file" style="display:none"/>
+<script>
+    (function () {
+        var DATA_URL = 'https://emulator.local/data/';
+        var KEY_ROM = 'sega.currentRom';
+        var KEY_NAME = 'sega.currentName';
+        var titleEl = document.getElementById('title');
+        var openBtn = document.getElementById('openBtn');
+        var closeBtn = document.getElementById('closeBtn');
+        var hintEl = document.getElementById('hint');
+        var fallbackInput = document.getElementById('fallbackFile');
+
+        function coreFor(name) {
+            var parts = name.toLowerCase().split('.');
+            var ext = parts.length > 1 ? parts.pop() : '';
+            if (ext === 'sms' || ext === 'sg') return 'segaMS';
+            if (ext === 'gg') return 'segaGG';
+            if (ext === '32x') return 'sega32x';
+            return 'segaMD';
+        }
+
+        function startEmulator(url, name) {
+            hintEl.style.display = 'none';
+            closeBtn.style.display = '';
+            titleEl.textContent = name;
+            window.EJS_player = '#game';
+            window.EJS_gameUrl = url;
+            window.EJS_gameName = name;
+            window.EJS_core = coreFor(name);
+            window.EJS_threads = false;
+            window.EJS_startOnLoaded = true;
+            window.EJS_pathtodata = DATA_URL;
+            var script = document.createElement('script');
+            script.src = DATA_URL + 'loader.js';
+            document.head.appendChild(script);
+        }
+
+        window.__openRom = function (url, name) {
+            try {
+                localStorage.setItem(KEY_ROM, url);
+                localStorage.setItem(KEY_NAME, name);
+            } catch (e) {}
+            location.reload();
+        };
+
+        openBtn.addEventListener('click', function () {
+            if (window.Android && window.Android.openGamePicker) {
+                window.Android.openGamePicker();
+            } else {
+                fallbackInput.click();
+            }
+        });
+
+        closeBtn.addEventListener('click', function () {
+            try {
+                localStorage.removeItem(KEY_ROM);
+                localStorage.removeItem(KEY_NAME);
+            } catch (e) {}
+            location.reload();
+        });
+
+        fallbackInput.addEventListener('change', function () {
+            var file = fallbackInput.files && fallbackInput.files[0];
+            if (!file) return;
+            startEmulator(URL.createObjectURL(file), file.name);
+        });
+
+        var url = null;
+        var name = null;
+        try {
+            url = localStorage.getItem(KEY_ROM);
+            name = localStorage.getItem(KEY_NAME);
+        } catch (e) {}
+        if (url && name) {
+            startEmulator(url, name);
+        }
+    })();
+</script>
+</body>
+</html>
