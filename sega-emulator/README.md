@@ -20,7 +20,7 @@ Android-приложение для запуска игр Сеги. Внутри
 | Sega Mega Drive / Genesis | `.md`, `.gen`, `.bin`, `.smd`, `.68k`, `.sgd`, `.mdx` | genesis_plus_gx |
 | Sega CD | `.cue`, `.iso`, `.chd` (нужны BIOS-файлы) | genesis_plus_gx |
 | Sega 32X | `.32x` | picodrive |
-| Архивы | `.zip`, `.7z`, `.rar` | определяется содержимым |
+| Архивы | `.zip`, `.7z`, `.rar` | после выбора файла выберите консоль в списке |
 
 - **Sega Saturn не поддерживается.**
 - Если игра в формате `.bin` для Master System не запускается, переименуйте файл в `.sms`.
@@ -39,11 +39,11 @@ Android-приложение для запуска игр Сеги. Внутри
    Готовый файл: `app/build/outputs/apk/debug/app-debug.apk`.
 3. Установите APK на телефон (разрешите установку из неизвестных источников, если спросит система).
 
-## Структура
+## Структура и настройка под себя
 
 - `app/src/main/java/com/sega/emulator/MainActivity.kt` — Activity с WebView: выбор файла, копирование ROM, отдача ассетов и файла игры по локальному адресу `https://emulator.local`.
-- `app/src/main/assets/emulator/index.html` — интерфейс: кнопки «Открыть игру» / «Закрыть игру», автозапуск выбранной игры, определение консоли по расширению.
-- `app/src/main/assets/emulator/data/` — EmulatorJS stable (loader, cores `smsplus`, `genesis_plus_gx`, `picodrive`, распаковщики zip/7z/rar, локализации).
+- `app/src/main/assets/emulator/index.html` — интерфейс: кнопки «Открыть игру» / «Закрыть игру», автозапуск выбранной игры, выбор консоли для архивов. Здесь удобно менять внешний вид и логику запуска.
+- `app/src/main/assets/emulator/data/` — EmulatorJS stable (loader, cores `smsplus`, `genesis_plus_gx`, `picodrive`, распаковщики zip/7z/rar, локализации). Cores и настройки эмулятора лежат здесь.
 
 ## Лицензии
 

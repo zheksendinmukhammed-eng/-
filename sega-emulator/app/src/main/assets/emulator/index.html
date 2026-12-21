@@ -92,7 +92,7 @@
         <p>Нажмите «Открыть игру» и выберите файл с игрой.</p>
         <p class="small">Master System · Game Gear · Mega Drive/Genesis · Sega CD · 32X<br/>
             Форматы: .sms .gg .md .gen .bin .32x .cue .iso .zip .7z .rar</p>
-        <p class="small">После выбора игра запустится автоматически,<br/>на экране появятся джойстик и кнопки.</p>
+        <p class="small">После выбора игра запустится автоматически,<br/>на экране появятся джойстик и кнопки.<br/>Для архивов .rar/.7z/.zip нужно будет выбрать консоль.</p>
     </div>
 </div>
 <input id="fallbackFile" type="file" style="display:none"/>
@@ -101,29 +101,44 @@
         var DATA_URL = 'https://emulator.local/data/';
         var KEY_ROM = 'sega.currentRom';
         var KEY_NAME = 'sega.currentName';
+        var KEY_CORE = 'sega.currentCore';
+        var currentUrl = null;
+        var currentName = null;
         var titleEl = document.getElementById('title');
         var openBtn = document.getElementById('openBtn');
         var closeBtn = document.getElementById('closeBtn');
         var hintEl = document.getElementById('hint');
         var fallbackInput = document.getElementById('fallbackFile');
 
-        function coreFor(name) {
+        function extensionOf(name) {
             var parts = name.toLowerCase().split('.');
-            var ext = parts.length > 1 ? parts.pop() : '';
+            return parts.length > 1 ? parts.pop() : '';
+        }
+
+        function coreFor(name) {
+            var ext = extensionOf(name);
             if (ext === 'sms' || ext === 'sg') return 'segaMS';
             if (ext === 'gg') return 'segaGG';
             if (ext === '32x') return 'sega32x';
+            if (ext === 'cue' || ext === 'iso' || ext === 'chd') return 'segaCD';
             return 'segaMD';
         }
 
-        function startEmulator(url, name) {
+        function isArchive(name) {
+            var ext = extensionOf(name);
+            return ext === 'zip' || ext === '7z' || ext === 'rar';
+        }
+
+        function startEmulator(url, name, core) {
+            currentUrl = url;
+            currentName = name;
             hintEl.style.display = 'none';
             closeBtn.style.display = '';
             titleEl.textContent = name;
             window.EJS_player = '#game';
             window.EJS_gameUrl = url;
             window.EJS_gameName = name;
-            window.EJS_core = coreFor(name);
+            window.EJS_core = core || coreFor(name);
             window.EJS_threads = false;
             window.EJS_startOnLoaded = true;
             window.EJS_pathtodata = DATA_URL;
@@ -132,10 +147,57 @@
             document.head.appendChild(script);
         }
 
+        function openLocalRom(url, name) {
+            currentUrl = url;
+            currentName = name;
+            if (isArchive(name)) {
+                var savedCore = null;
+                try {
+                    savedCore = localStorage.getItem(KEY_CORE);
+                } catch (e) {}
+                if (savedCore) {
+                    startEmulator(url, name, savedCore);
+                } else {
+                    showArchivePicker(url, name);
+                }
+            } else {
+                startEmulator(url, name, coreFor(name));
+            }
+        }
+
+        function showArchivePicker(url, name) {
+            currentUrl = url;
+            currentName = name;
+            hintEl.style.display = 'flex';
+            closeBtn.style.display = 'none';
+            titleEl.textContent = 'Выберите консоль';
+            hintEl.innerHTML =
+                '<h1>📦 Архив</h1>' +
+                '<p>Выберите консоль игры:</p>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px">' +
+                '<button type="button" data-core="segaMD">Mega Drive</button>' +
+                '<button type="button" data-core="segaMS">Master System</button>' +
+                '<button type="button" data-core="segaGG">Game Gear</button>' +
+                '<button type="button" data-core="sega32x">Sega 32X</button>' +
+                '<button type="button" data-core="segaCD">Sega CD</button>' +
+                '</div>';
+            var buttons = hintEl.querySelectorAll('button[data-core]');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].addEventListener('click', function () {
+                    var core = this.getAttribute('data-core');
+                    try {
+                        localStorage.setItem(KEY_CORE, core);
+                    } catch (e) {}
+                    startEmulator(currentUrl, currentName, core);
+                });
+            }
+        }
+
         window.__openRom = function (url, name) {
             try {
                 localStorage.setItem(KEY_ROM, url);
                 localStorage.setItem(KEY_NAME, name);
+                localStorage.removeItem(KEY_CORE);
             } catch (e) {}
             location.reload();
         };
@@ -152,6 +214,7 @@
             try {
                 localStorage.removeItem(KEY_ROM);
                 localStorage.removeItem(KEY_NAME);
+                localStorage.removeItem(KEY_CORE);
             } catch (e) {}
             location.reload();
         });
@@ -159,7 +222,7 @@
         fallbackInput.addEventListener('change', function () {
             var file = fallbackInput.files && fallbackInput.files[0];
             if (!file) return;
-            startEmulator(URL.createObjectURL(file), file.name);
+            openLocalRom(URL.createObjectURL(file), file.name);
         });
 
         var url = null;
@@ -169,7 +232,7 @@
             name = localStorage.getItem(KEY_NAME);
         } catch (e) {}
         if (url && name) {
-            startEmulator(url, name);
+            openLocalRom(url, name);
         }
     })();
 </script>
